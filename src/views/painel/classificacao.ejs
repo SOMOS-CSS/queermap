@@ -5,8 +5,8 @@
   </div>
   <p class="campo__ajuda">
     Itens desativados deixam de aparecer no formulário de locais e nos filtros do mapa, mas o
-    histórico é mantido. Ao renomear um item, os links de filtro que já existem continuam
-    funcionando.
+    histórico é mantido. Só é possível excluir itens que nenhum local utiliza. Ao renomear um item, os
+    links de filtro que já existem continuam funcionando.
   </p>
 
   <section class="cartao">
@@ -20,11 +20,16 @@
             <th scope="col">Cor ou bandeira no mapa</th>
             <th scope="col">Ativo</th>
             <th scope="col">Locais</th>
-            <th scope="col"><span class="visualmente-oculto">Ações</span></th>
+            <th scope="col"><span class="visualmente-oculto">Excluir</span></th>
           </tr>
         </thead>
         <tbody>
-          <% categorias.forEach((c, idx) => { const f = `cat-${c.id}`; %>
+          <% categorias.forEach((c, idx) => {
+            const f = 'form-categorias';
+            const v = edicao_categoria.valores[c.id];
+            const e = edicao_categoria.erros[c.id] ?? {};
+            const icone = v ? v.icone : c.icone || 'cor-cinza';
+          %>
           <tr data-id="<%= c.id %>" class="linha-arrastavel">
             <td class="celula-reordenar">
               <span class="alca-arrasto" title="Arraste para reordenar" aria-hidden="true">⠿</span>
@@ -39,27 +44,31 @@
                 </form>
               </div>
             </td>
-            <td><input form="<%= f %>" name="nome" value="<%= c.nome %>" aria-label="Nome" required maxlength="80" /></td>
+            <td>
+              <input form="<%= f %>" type="hidden" name="id" value="<%= c.id %>" />
+              <input form="<%= f %>" name="nome-<%= c.id %>" value="<%= v ? v.nome : c.nome %>" aria-label="Nome" required maxlength="80"<% if (e.nome) { %> aria-invalid="true" aria-describedby="erro-cat-<%= c.id %>"<% } %> />
+              <% if (e.nome) { %><span class="campo__erro" id="erro-cat-<%= c.id %>"><%= e.nome %></span><% } %>
+            </td>
             <td>
               <span class="tipo-celula">
-                <span class="bolinha marcador--<%= c.icone || 'cor-cinza' %>" aria-hidden="true"></span>
-                <select form="<%= f %>" name="icone" aria-label="Cor ou bandeira no mapa">
-                  <%- include('../partials/opcoes', { opcoes: opcoesCor(c.icone || 'cor-cinza'), selecionado: c.icone || 'cor-cinza' }) %>
+                <span class="bolinha marcador--<%= icone %>" aria-hidden="true"></span>
+                <select form="<%= f %>" name="icone-<%= c.id %>" aria-label="Cor ou bandeira no mapa">
+                  <%- include('../partials/opcoes', { opcoes: opcoesCor(c.icone || 'cor-cinza'), selecionado: icone }) %>
                 </select>
               </span>
             </td>
-            <td><input form="<%= f %>" name="ativa" type="checkbox" <%= c.ativa ? 'checked' : '' %> aria-label="Ativo" /></td>
+            <td><input form="<%= f %>" name="ativa-<%= c.id %>" type="checkbox" <%= (v ? v.ativa : c.ativa) ? 'checked' : '' %> aria-label="Ativo" /></td>
             <td><%= c._count.locais %></td>
-            <td>
-              <form id="<%= f %>" method="post" action="/painel/classificacao/categoria/<%= c.id %>">
-                <button class="botao botao--secundario botao--pequeno" aria-label="Salvar <%= c.nome %>">Salvar</button>
-              </form>
-            </td>
+            <td><%- include('../partials/excluir-classificacao', { tipo: 'categoria', item: c }) %></td>
           </tr>
           <% }) %>
         </tbody>
       </table>
     </div>
+    <form id="form-categorias" class="acoes acoes--salvar" method="post" action="/painel/classificacao/categoria/salvar" data-alteracoes-pendentes<%= Object.keys(edicao_categoria.valores).length ? " data-pendente" : "" %>>
+      <button class="botao">Salvar alterações</button>
+      <span class="campo__ajuda" role="status" data-aviso-pendente></span>
+    </form>
 
     <form class="form-inline" method="post" action="/painel/classificacao/categoria" novalidate>
       <h3>Novo tipo de serviço</h3>
@@ -84,26 +93,37 @@
             <th scope="col">Descrição</th>
             <th scope="col">Ativa</th>
             <th scope="col">Locais</th>
-            <th scope="col"><span class="visualmente-oculto">Ações</span></th>
+            <th scope="col"><span class="visualmente-oculto">Excluir</span></th>
           </tr>
         </thead>
         <tbody>
-          <% for (const c of caracteristicas) { const f = `car-${c.id}`; %>
+          <% for (const c of caracteristicas) {
+            const f = 'form-caracteristicas';
+            const v = edicao_caracteristica.valores[c.id];
+            const e = edicao_caracteristica.erros[c.id] ?? {};
+          %>
           <tr>
-            <td><input form="<%= f %>" name="nome" value="<%= c.nome %>" aria-label="Nome" required maxlength="80" /></td>
-            <td><input form="<%= f %>" name="descricao" value="<%= c.descricao ?? '' %>" aria-label="Descrição" maxlength="200" /></td>
-            <td><input form="<%= f %>" name="ativa" type="checkbox" <%= c.ativa ? 'checked' : '' %> aria-label="Ativa" /></td>
-            <td><%= c._count.locais %></td>
             <td>
-              <form id="<%= f %>" method="post" action="/painel/classificacao/caracteristica/<%= c.id %>">
-                <button class="botao botao--secundario botao--pequeno" aria-label="Salvar <%= c.nome %>">Salvar</button>
-              </form>
+              <input form="<%= f %>" type="hidden" name="id" value="<%= c.id %>" />
+              <input form="<%= f %>" name="nome-<%= c.id %>" value="<%= v ? v.nome : c.nome %>" aria-label="Nome" required maxlength="80"<% if (e.nome) { %> aria-invalid="true" aria-describedby="erro-car-<%= c.id %>"<% } %> />
+              <% if (e.nome) { %><span class="campo__erro" id="erro-car-<%= c.id %>"><%= e.nome %></span><% } %>
             </td>
+            <td>
+              <input form="<%= f %>" name="descricao-<%= c.id %>" value="<%= v ? v.descricao ?? '' : c.descricao ?? '' %>" aria-label="Descrição" maxlength="200"<% if (e.descricao) { %> aria-invalid="true" aria-describedby="erro-car-desc-<%= c.id %>"<% } %> />
+              <% if (e.descricao) { %><span class="campo__erro" id="erro-car-desc-<%= c.id %>"><%= e.descricao %></span><% } %>
+            </td>
+            <td><input form="<%= f %>" name="ativa-<%= c.id %>" type="checkbox" <%= (v ? v.ativa : c.ativa) ? 'checked' : '' %> aria-label="Ativa" /></td>
+            <td><%= c._count.locais %></td>
+            <td><%- include('../partials/excluir-classificacao', { tipo: 'caracteristica', item: c }) %></td>
           </tr>
           <% } %>
         </tbody>
       </table>
     </div>
+    <form id="form-caracteristicas" class="acoes acoes--salvar" method="post" action="/painel/classificacao/caracteristica/salvar" data-alteracoes-pendentes<%= Object.keys(edicao_caracteristica.valores).length ? " data-pendente" : "" %>>
+      <button class="botao">Salvar alterações</button>
+      <span class="campo__ajuda" role="status" data-aviso-pendente></span>
+    </form>
 
     <form class="form-inline" method="post" action="/painel/classificacao/caracteristica" novalidate>
       <h3>Nova característica</h3>
@@ -156,6 +176,16 @@
           <button type="button" class="botao botao--fantasma" data-fechar-dialogo>Cancelar</button>
         </div>
       </form>
+    </div>
+  </dialog>
+  <dialog class="dialogo-cor dialogo-cor--pequeno" id="dialogo-excluir" aria-labelledby="dialogo-excluir-titulo">
+    <div class="dialogo-cor__conteudo dialogo-excluir">
+      <h2 class="dialogo-excluir__titulo" id="dialogo-excluir-titulo" data-titulo-excluir>Excluir?</h2>
+      <p class="dialogo-excluir__texto">Essa ação não pode ser desfeita.</p>
+      <div class="dialogo-excluir__acoes">
+        <button type="button" class="botao botao--secundario botao--pequeno" data-cancelar-excluir>Cancelar</button>
+        <button type="button" class="botao botao--perigo botao--pequeno" data-confirmar-excluir>Excluir</button>
+      </div>
     </div>
   </dialog>
   <div class="lista-cores" id="lista-cores" popover role="listbox" aria-label="Cor ou bandeira no mapa"></div>

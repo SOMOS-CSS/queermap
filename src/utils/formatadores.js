@@ -75,6 +75,8 @@ const ROTULOS_ACAO = {
   'categoria.reordenar': 'Reordenou os tipos de serviço',
   'caracteristica.criar': 'Criou uma característica',
   'caracteristica.atualizar': 'Editou uma característica',
+  'categoria.excluir': 'Excluiu um tipo de serviço',
+  'caracteristica.excluir': 'Excluiu uma característica',
   'cor.criar': 'Salvou uma cor personalizada',
   'cor.excluir': 'Removeu uma cor personalizada',
   'canal_denuncia.criar': 'Cadastrou um canal de denúncia',

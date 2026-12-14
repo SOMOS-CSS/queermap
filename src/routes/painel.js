@@ -148,7 +148,8 @@ rotasClassificacao.post('/categoria/:id/mover', classificacao.mover);
 rotasClassificacao.post('/cores', classificacao.salvarCor);
 rotasClassificacao.post('/cores/:id/excluir', classificacao.excluirCor);
 rotasClassificacao.post('/:tipo', classificacao.criar);
-rotasClassificacao.post('/:tipo/:id', classificacao.salvar);
+rotasClassificacao.post('/:tipo/salvar', classificacao.salvarTodos);
+rotasClassificacao.post('/:tipo/:id/excluir', classificacao.excluir);
 router.use('/classificacao', rotasClassificacao);
 
 const rotasCanaisDenuncia = Router();
