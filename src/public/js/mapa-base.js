@@ -76,9 +76,37 @@ function simplificarBanhados(gl) {
   gl.setPaintProperty('landcover_wetland', 'fill-color', '#dde8cf');
 }
 
-// Nome em português ou, na falta dele, o nome local, em vez do inglês ("Guaíba Lake").
-const NOME = ['coalesce', ['get', 'name:pt'], ['get', 'name']];
-const NOME_EM_PORTUGUES = ['match', ['to-string', NOME], 'Rio Guaíba', 'Lago Guaíba', NOME];
+const NOME = ['to-string', ['coalesce', ['get', 'name:pt'], ['get', 'name']]];
+const PARENTESE = ['index-of', ' (', ['var', 'n']];
+const SEM_PARENTESE = [
+  'case',
+  [
+    'all',
+    ['>', PARENTESE, 0],
+    ['==', ['slice', ['var', 'n'], ['-', ['length', ['var', 'n']], 1]], ')'],
+  ],
+  ['slice', ['var', 'n'], 0, PARENTESE],
+  ['var', 'n'],
+];
+const VIRGULA_POA = ', Porto Alegre';
+const FIM_POA = ['-', ['length', ['var', 'm']], VIRGULA_POA.length];
+const SEM_CIDADE = [
+  'let',
+  'n',
+  NOME,
+  [
+    'let',
+    'm',
+    SEM_PARENTESE,
+    [
+      'case',
+      ['all', ['>', FIM_POA, 0], ['==', ['slice', ['var', 'm'], FIM_POA], VIRGULA_POA]],
+      ['slice', ['var', 'm'], 0, FIM_POA],
+      ['var', 'm'],
+    ],
+  ],
+];
+const NOME_EM_PORTUGUES = ['match', SEM_CIDADE, 'Rio Guaíba', 'Lago Guaíba', SEM_CIDADE];
 
 function nomesEmPortugues(gl) {
   for (const camada of gl.getStyle().layers) {
