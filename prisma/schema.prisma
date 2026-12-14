@@ -25,7 +25,9 @@ model Admin {
   precisaTrocarSenha Boolean    @default(false) @map("precisa_trocar_senha")
   // Até quando a senha provisória vale; depois disso, só com uma nova.
   senhaProvisoriaAte DateTime?  @map("senha_provisoria_ate")
-  papel              PapelAdmin @default(EDITOR)
+  conviteHash        String?    @unique @map("convite_hash")
+  conviteAte         DateTime?  @map("convite_ate")
+  papel             PapelAdmin @default(EDITOR)
   ativo              Boolean    @default(true)
   ultimoLoginEm      DateTime?  @map("ultimo_login_em")
   totpSegredo        String?    @map("totp_segredo")

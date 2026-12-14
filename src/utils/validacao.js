@@ -41,3 +41,12 @@ export const caixa = () =>
     .transform((v) => v === 'on' || v === 'true' || v === true);
 
 export { z };
+
+export const senhaNova = (minimo) =>
+  z
+    .string({ error: 'Crie uma senha.' })
+    .min(minimo, `Use pelo menos ${minimo} caracteres.`)
+    .max(200, 'Use no máximo 200 caracteres.')
+    .regex(/\p{Ll}/u, 'Use pelo menos uma letra minúscula.')
+    .regex(/\p{Lu}/u, 'Use pelo menos uma letra maiúscula.')
+    .regex(/[^\p{L}\p{N}\s]/u, 'Use pelo menos um caractere especial, como ! @ # $ % ou -.');

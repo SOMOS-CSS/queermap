@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<main id="conteudo" class="entrar">
+  <div class="cartao entrar__cartao">
+    <% if (invalido) { %>
+    <h1>Link inválido ou vencido</h1>
+    <p>
+      Este link já foi usado ou passou do prazo de 48 horas. Peça um link novo a uma pessoa
+      administradora do painel.
+    </p>
+    <a class="botao entrar__botao" href="/painel/entrar">Ir para o login</a>
+    <% } else { %>
+    <h1>Crie sua senha</h1>
+    <p class="campo__ajuda">Olá, <%= pessoa.nome %>! Depois da senha, você ativa a verificação em duas etapas.</p>
+
+    <form method="post" action="/painel/convite" novalidate>
+      <input type="hidden" name="t" value="<%= token %>" />
+      <div class="campo">
+        <label class="campo__rotulo" for="convite-email">E-mail</label>
+        <input id="convite-email" type="email" value="<%= pessoa.email %>" autocomplete="username" readonly />
+      </div>
+      <%- include('../partials/campo', { nome: 'nova', rotulo: 'Senha', tipo: 'password', erros, ajuda: `Mínimo de ${minimo} caracteres, com letra maiúscula, letra minúscula e caractere especial (! @ # $ % - etc.).`, attrs: { required: true, autocomplete: 'new-password', minlength: minimo, autofocus: true, 'data-senha-nova': minimo } }) %>
+      <%- include('../partials/campo', { nome: 'confirmacao', rotulo: 'Repita a senha', tipo: 'password', erros, attrs: { required: true, autocomplete: 'new-password', 'data-confirma': 'campo-nova' } }) %>
+      <button type="submit" class="botao entrar__botao">Criar senha</button>
+    </form>
+    <% } %>
+  </div>
+</main>
+<%- include('../partials/foot') %>

@@ -1,6 +1,8 @@
 import * as adminsService from '../../services/adminsService.js';
 import * as auditoria from '../../services/auditoriaService.js';
-import { gerarHash, gerarSenhaProvisoria, validadeSenhaProvisoria } from '../../utils/senha.js';
+import { enviarEmail } from '../../services/emailService.js';
+import { env } from '../../config/env.js';
+import { gerarHash } from '../../utils/senha.js';
 import { validar, texto, email, caixa, z } from '../../utils/validacao.js';
 
 const papel = z.enum(['ADMIN', 'EDITOR'], { error: 'Escolha um papel.' });
@@ -39,18 +41,20 @@ export async function criar(req, res) {
     });
   }
 
-  const senha = gerarSenhaProvisoria();
+  const convite = adminsService.novoConvite();
   const pessoa = await adminsService.criar({
     ...dados,
-    senhaHash: await gerarHash(senha),
+    senhaHash: await gerarHash(adminsService.senhaInutilizavel()),
     precisaTrocarSenha: true,
-    senhaProvisoriaAte: validadeSenhaProvisoria(),
+    ...convite.dados,
   });
+  const enviado = await mandarConvite(req, pessoa, convite.token, { novo: true });
   await auditoria.registrar(req, 'admin.criar', 'Admin', pessoa.id, {
     email: pessoa.email,
     papel: pessoa.papel,
+    conviteEnviado: enviado,
   });
-  mostrarSenha(res, pessoa, senha, 'Pessoa cadastrada');
+  responderConvite(req, res, pessoa, convite.token, { novo: true, enviado });
 }
 
 export async function editar(req, res, next) {
@@ -96,14 +100,20 @@ export async function redefinirSenha(req, res, next) {
   const pessoa = await adminsService.buscarParaSessao(id);
   if (!pessoa) return next();
 
-  const senha = gerarSenhaProvisoria();
+  if (id === req.admin.id) return next();
+
+  const novo = pessoa.precisaTrocarSenha;
+  const convite = adminsService.novoConvite();
   await adminsService.atualizar(id, {
-    senhaHash: await gerarHash(senha),
-    precisaTrocarSenha: true,
-    senhaProvisoriaAte: validadeSenhaProvisoria(),
+    senhaHash: await gerarHash(adminsService.senhaInutilizavel()),
+    senhaProvisoriaAte: null,
+    ...convite.dados,
   });
-  await auditoria.registrar(req, 'admin.redefinir_senha', 'Admin', id);
-  mostrarSenha(res, pessoa, senha, 'Senha redefinida');
+  const enviado = await mandarConvite(req, pessoa, convite.token, { novo });
+  await auditoria.registrar(req, 'admin.redefinir_senha', 'Admin', id, {
+    conviteEnviado: enviado,
+  });
+  responderConvite(req, res, pessoa, convite.token, { novo, enviado });
 }
 
 export async function redefinirDoisFatores(req, res, next) {
@@ -148,10 +158,64 @@ export async function excluir(req, res, next) {
   res.redirect('/painel/pessoas');
 }
 
-// A senha provisória aparece uma única vez; não fica salva em lugar nenhum.
-function mostrarSenha(res, pessoa, senha, titulo) {
+const linkConvite = (token) => `${env.siteUrl}/painel/convite?t=${token}`;
+
+function textoConvite(req, pessoa, link, novo) {
+  const horas = adminsService.VALIDADE_CONVITE_HORAS;
+  const doisFatores =
+    'Depois, você vai ativar a verificação em duas etapas com um aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator ou outro).';
+  if (novo) {
+    return {
+      assunto: 'Convite para o painel do Mapa SerQueer',
+      texto: [
+        `Olá, ${pessoa.nome}!`,
+        `${req.admin.nome} convidou você para o painel do Mapa SerQueer, da ONG Somos.`,
+        `Para criar sua senha, abra o link abaixo. Ele vale por ${horas} horas e só pode ser usado uma vez:\n${link}`,
+        doisFatores,
+        'Se você não esperava este convite, ignore este e-mail.',
+      ].join('\n\n'),
+    };
+  }
+  return {
+    assunto: 'Crie uma nova senha para o painel do Mapa SerQueer',
+    texto: [
+      `Olá, ${pessoa.nome}!`,
+      'Uma pessoa administradora pediu uma nova senha para a sua conta no painel do Mapa SerQueer. A senha antiga já não funciona.',
+      `Para criar a nova senha, abra o link abaixo. Ele vale por ${horas} horas e só pode ser usado uma vez:\n${link}`,
+      'Se você não esperava este e-mail, avise a equipe da ONG Somos.',
+    ].join('\n\n'),
+  };
+}
+
+async function mandarConvite(req, pessoa, token, { novo }) {
+  try {
+    await enviarEmail({
+      para: pessoa.email,
+      ...textoConvite(req, pessoa, linkConvite(token), novo),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function responderConvite(req, res, pessoa, token, { novo, enviado }) {
+  if (enviado) {
+    req.flash(
+      'sucesso',
+      novo
+        ? `Convite enviado para ${pessoa.email}.`
+        : `Link para criar nova senha enviado para ${pessoa.email}.`,
+    );
+    return res.redirect(`/painel/pessoas/${pessoa.id}`);
+  }
   res.set('Cache-Control', 'no-store');
-  res.render('painel/pessoas/senha', { title: titulo, pessoa, senha });
+  res.render('painel/pessoas/convite', {
+    title: 'O e-mail não foi enviado',
+    pessoa,
+    link: linkConvite(token),
+    horas: adminsService.VALIDADE_CONVITE_HORAS,
+  });
 }
 
 function renderizarFormulario(res, { pessoa, erros = {}, erroGeral = null, podeExcluir = false }) {

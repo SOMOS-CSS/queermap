@@ -38,6 +38,8 @@
           <td><%= p.papel === 'ADMIN' ? 'Administração' : 'Edição' %></td>
           <td>
             <% if (!p.ativo) { %><span class="etiqueta etiqueta--neutra">Desativada</span>
+            <% } else if (p.precisaTrocarSenha && p.conviteAte && new Date(p.conviteAte) <= new Date()) { %><span class="etiqueta etiqueta--erro">Convite vencido</span>
+            <% } else if (p.precisaTrocarSenha && p.conviteAte) { %><span class="etiqueta etiqueta--aviso">Convite enviado</span>
             <% } else if (p.precisaTrocarSenha) { %><span class="etiqueta etiqueta--aviso">Senha provisória</span>
             <% } else { %><span class="etiqueta etiqueta--sucesso">Ativa</span><% } %>
           </td>

@@ -148,15 +148,15 @@ test('troca de senha valida a senha atual e a confirmação', async () => {
 
   const atualErrada = await enviar(agente, '/painel/conta', {
     atual: 'errada',
-    nova: 'nova-senha-segura',
-    confirmacao: 'nova-senha-segura',
+    nova: 'Nova-senha-segura',
+    confirmacao: 'Nova-senha-segura',
   });
   assert.equal(atualErrada.status, 400);
   assert.match(atualErrada.text, /Senha atual incorreta/);
 
   const naoConfere = await enviar(agente, '/painel/conta', {
     atual: SENHA,
-    nova: 'nova-senha-segura',
+    nova: 'Nova-senha-segura',
     confirmacao: 'outra-coisa',
   });
   assert.equal(naoConfere.status, 400);
@@ -171,8 +171,8 @@ test('troca de senha valida a senha atual e a confirmação', async () => {
 
   const ok = await enviar(agente, '/painel/conta', {
     atual: SENHA,
-    nova: 'nova-senha-segura',
-    confirmacao: 'nova-senha-segura',
+    nova: 'Nova-senha-segura',
+    confirmacao: 'Nova-senha-segura',
   });
   assert.equal(ok.status, 302);
   assert.equal(admins[2].precisaTrocarSenha, false);
@@ -214,31 +214,6 @@ test('pessoa editora não cria conta por requisição direta', async () => {
     admins.some((a) => a.email === 'indevida@teste.test'),
     false,
   );
-});
-
-test('admin cadastra pessoa com senha provisória mostrada uma vez', async () => {
-  const agente = await logar('admin@teste.test');
-  const res = await enviar(agente, '/painel/pessoas', {
-    nome: 'Nova Pessoa',
-    email: 'nova@teste.test',
-    papel: 'EDITOR',
-  });
-  assert.equal(res.status, 200);
-  const senha = res.text.match(/class="senha-provisoria">([^<]+)</)[1];
-  assert.match(senha, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
-  const nova = admins.find((a) => a.email === 'nova@teste.test');
-  assert.equal(nova.precisaTrocarSenha, true);
-  const horas = (nova.senhaProvisoriaAte - Date.now()) / (60 * 60 * 1000);
-  assert.ok(horas > 47 && horas <= 48, 'a senha provisória vale por 48 h');
-  assert.ok(!nova.senhaHash.includes(senha));
-
-  const repetida = await enviar(agente, '/painel/pessoas', {
-    nome: 'Outra',
-    email: 'nova@teste.test',
-    papel: 'EDITOR',
-  });
-  assert.equal(repetida.status, 400);
-  assert.match(repetida.text, /Já existe uma pessoa com este e-mail/);
 });
 
 test('admin não pode tirar o próprio acesso de administração', async () => {

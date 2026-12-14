@@ -2,15 +2,12 @@ import * as adminsService from '../../services/adminsService.js';
 import * as auditoria from '../../services/auditoriaService.js';
 import { iniciarSessaoAdmin } from '../../middlewares/auth.js';
 import { gerarHash, verificarSenha, SENHA_MINIMO } from '../../utils/senha.js';
-import { validar, z } from '../../utils/validacao.js';
+import { validar, senhaNova, z } from '../../utils/validacao.js';
 
 const esquema = z
   .object({
     atual: z.string({ error: 'Informe a senha atual.' }).min(1, 'Informe a senha atual.'),
-    nova: z
-      .string({ error: 'Informe a nova senha.' })
-      .min(SENHA_MINIMO, `Use pelo menos ${SENHA_MINIMO} caracteres.`)
-      .max(200, 'Use no máximo 200 caracteres.'),
+    nova: senhaNova(SENHA_MINIMO),
     confirmacao: z.string().optional(),
   })
   .refine((d) => d.nova === d.confirmacao, {
@@ -48,5 +45,10 @@ export async function trocarSenha(req, res) {
 }
 
 function renderizar(res, { erros = {} }) {
-  res.render('painel/conta', { title: 'Minha conta', erros, minimo: SENHA_MINIMO });
+  res.render('painel/conta', {
+    title: 'Minha conta',
+    erros,
+    minimo: SENHA_MINIMO,
+    scripts: ['/js/conferir-senha.js'],
+  });
 }

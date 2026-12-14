@@ -4,6 +4,7 @@ import { exigirLogin, exigirPapelAdmin } from '../middlewares/auth.js';
 import { flash } from '../middlewares/flash.js';
 import * as sessao from '../controllers/painel/sessaoController.js';
 import * as doisFatores from '../controllers/painel/doisFatoresController.js';
+import * as convite from '../controllers/painel/conviteController.js';
 import * as conta from '../controllers/painel/contaController.js';
 import * as inicio from '../controllers/painel/inicioController.js';
 import * as pessoas from '../controllers/painel/pessoasController.js';
@@ -85,6 +86,8 @@ router.get('/entrar/2fa', doisFatores.formulario);
 router.post('/entrar/2fa', limitePorIp, limitePorConta, doisFatores.verificar);
 router.get('/entrar/2fa/ativar', doisFatores.ativarFormulario);
 router.post('/entrar/2fa/ativar', limitePorIp, limitePorConta, doisFatores.ativar);
+router.get('/convite', limitePorIp, convite.formulario);
+router.post('/convite', limitePorIp, convite.aceitar);
 
 router.use(exigirLogin);
 

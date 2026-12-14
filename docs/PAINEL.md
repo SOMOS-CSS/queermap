@@ -32,7 +32,7 @@ Registros que várias pessoas podem editar ao mesmo tempo (envios, locais, pági
 
 ## Contas
 
-- Sem cadastro público: as contas são criadas por um admin no painel ou por `npm run admin:criar`, com senha provisória, que vence.
+- Sem cadastro público: as contas são criadas por um admin no painel, que manda por e-mail um link de convite (uso único, vale 48 h) para a pessoa criar a própria senha. Se o e-mail falhar, o painel mostra o link uma vez para ser repassado por outro meio. A primeira conta vem de `npm run admin:criar`, com senha provisória.
 - No primeiro acesso, a pessoa troca a senha e ativa as duas etapas.
 - Só uma conta que nunca foi usada pode ser excluída (`adminsService.nuncaUsada`); as demais são desativadas, para o histórico não perder a autoria. A lista separa as contas em Ativas e Desativadas.
 
