@@ -1,6 +1,7 @@
 import * as paginas from '../../services/paginasService.js';
 import * as auditoria from '../../services/auditoriaService.js';
 import { validar, texto, z } from '../../utils/validacao.js';
+import { textoParaHtml } from '../../utils/textoPagina.js';
 
 const esquema = z.object({
   conteudo: texto('o texto da página', 20000),
@@ -45,7 +46,9 @@ function renderizar(res, slug, valores, { erros = {}, conflito = false } = {}) {
     slug,
     pagina: paginas.PAGINAS[slug],
     valores,
+    previa: textoParaHtml(valores.conteudo),
     erros,
     conflito,
+    scripts: ['/js/editor-texto.js'],
   });
 }

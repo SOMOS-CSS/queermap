@@ -27,7 +27,9 @@ afterEach(restaurarPrisma);
 test('formato da página: títulos, listas, negrito, destaque e links seguros', () => {
   const html = textoParaHtml(
     [
-      'Primeiro parágrafo.',
+      '> Primeiro parágrafo.',
+      '',
+      'Segundo, sem destaque.',
       '',
       '## Contato',
       '- **E-mail**: [somos](mailto:somos@somos.org.br)',
@@ -37,6 +39,8 @@ test('formato da página: títulos, listas, negrito, destaque e links seguros', 
     ].join('\n'),
   );
   assert.match(html, /^<p class="lead">Primeiro parágrafo\.<\/p>/);
+  assert.match(html, /<p>Segundo, sem destaque\.<\/p>/);
+  assert.match(textoParaHtml('Sem marca.'), /^<p>Sem marca\.<\/p>$/);
   assert.match(html, /<h2>Contato<\/h2>/);
   assert.match(
     html,
