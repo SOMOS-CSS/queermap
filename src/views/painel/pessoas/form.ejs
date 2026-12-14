@@ -44,13 +44,12 @@
     </div>
     <% } else { %>
     <p class="campo__ajuda">
-      O sistema vai gerar uma senha provisória para você repassar a essa pessoa. No primeiro acesso,
-      ela cria a própria senha.
+      A pessoa recebe por e-mail um link para criar a própria senha. O link vale por 48 horas.
     </p>
     <% } %>
 
     <div class="acoes">
-      <button type="submit" class="botao"><%= editando ? 'Salvar alterações' : 'Cadastrar e gerar senha' %></button>
+      <button type="submit" class="botao"><%= editando ? 'Salvar alterações' : 'Cadastrar e enviar convite' %></button>
       <a class="botao botao--fantasma" href="/painel/pessoas">Cancelar</a>
     </div>
   </form>
@@ -66,12 +65,31 @@
   </form>
   <% } %>
 
-  <% if (editando && !ehVoce) { %>
+  <% if (editando && !ehVoce && pessoa.ativo) { %>
+  <% const conviteValido = pessoa.conviteAte && new Date(pessoa.conviteAte) > new Date(); %>
+  <% if (pessoa.precisaTrocarSenha) { %>
+  <form class="cartao" method="post" action="/painel/pessoas/<%= pessoa.id %>/senha">
+    <h2>Convite</h2>
+    <% if (conviteValido) { %>
+    <p>O convite foi enviado e vale até <strong><%= fmt.dataHora(pessoa.conviteAte) %></strong>. A pessoa ainda não criou a senha.</p>
+    <% } else if (pessoa.conviteAte) { %>
+    <p>O convite venceu em <strong><%= fmt.dataHora(pessoa.conviteAte) %></strong> sem ser usado.</p>
+    <% } else { %>
+    <p>Esta pessoa ainda não criou a própria senha.</p>
+    <% } %>
+    <p class="campo__ajuda">Reenviar cria um link novo; o anterior deixa de funcionar.</p>
+    <button type="submit" class="botao botao--secundario">Reenviar convite</button>
+  </form>
+  <% } else { %>
   <form class="cartao zona-perigo" method="post" action="/painel/pessoas/<%= pessoa.id %>/senha">
     <h2>Redefinir senha</h2>
-    <p>Gera uma nova senha provisória e a senha atual deixa de funcionar.</p>
-    <button type="submit" class="botao botao--secundario">Gerar nova senha provisória</button>
+    <% if (conviteValido) { %>
+    <p>Um link para criar nova senha foi enviado e vale até <strong><%= fmt.dataHora(pessoa.conviteAte) %></strong>.</p>
+    <% } %>
+    <p>Envia por e-mail um link para a pessoa criar uma senha nova. A senha atual deixa de funcionar na hora.</p>
+    <button type="submit" class="botao botao--secundario">Enviar link para nova senha</button>
   </form>
+  <% } %>
   <% } %>
 
   <% if (editando && !ehVoce && podeExcluir) { %>

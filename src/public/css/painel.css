@@ -151,13 +151,10 @@
   overflow-wrap: anywhere;
 }
 
-.senha-provisoria {
-  padding: var(--esp-1) var(--esp-2);
-  border-radius: var(--raio);
-  background: var(--cor-primaria-clara);
-  font-size: var(--texto-grande);
-  font-weight: 700;
-  letter-spacing: 0.05em;
+.link-convite {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  font-size: var(--texto-pequeno);
   user-select: all;
 }
 

@@ -26,8 +26,8 @@
     <h2>Trocar senha</h2>
     <input type="text" name="usuario" value="<%= admin.email %>" autocomplete="username" hidden />
     <%- include('../partials/campo', { nome: 'atual', rotulo: admin.precisaTrocarSenha ? 'Senha provisória' : 'Senha atual', tipo: 'password', erros, attrs: { required: true, autocomplete: 'current-password' } }) %>
-    <%- include('../partials/campo', { nome: 'nova', rotulo: 'Nova senha', tipo: 'password', erros, ajuda: `Pelo menos ${minimo} caracteres. Uma frase com espaços é fácil de lembrar e segura.`, attrs: { required: true, autocomplete: 'new-password', minlength: minimo } }) %>
-    <%- include('../partials/campo', { nome: 'confirmacao', rotulo: 'Repita a nova senha', tipo: 'password', erros, attrs: { required: true, autocomplete: 'new-password' } }) %>
+    <%- include('../partials/campo', { nome: 'nova', rotulo: 'Nova senha', tipo: 'password', erros, ajuda: `Mínimo de ${minimo} caracteres, com letra maiúscula, letra minúscula e caractere especial (! @ # $ % - etc.).`, attrs: { required: true, autocomplete: 'new-password', minlength: minimo, 'data-senha-nova': minimo } }) %>
+    <%- include('../partials/campo', { nome: 'confirmacao', rotulo: 'Repita a nova senha', tipo: 'password', erros, attrs: { required: true, autocomplete: 'new-password', 'data-confirma': 'campo-nova' } }) %>
     <button type="submit" class="botao">Salvar nova senha</button>
   </form>
 </main>

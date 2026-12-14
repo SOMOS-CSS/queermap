@@ -1,4 +1,6 @@
+import { randomBytes } from 'node:crypto';
 import { prisma } from '../db/prisma.js';
+import { hmac } from '../utils/hash.js';
 
 const camposSessao = {
   id: true,
@@ -7,6 +9,7 @@ const camposSessao = {
   papel: true,
   ativo: true,
   precisaTrocarSenha: true,
+  conviteAte: true,
   totpAtivadoEm: true,
 };
 
@@ -64,6 +67,45 @@ export function excluirSeNuncaUsada(id, registrar) {
     },
     { isolationLevel: 'Serializable' },
   );
+}
+
+// --- Convite por e-mail ---
+
+export const VALIDADE_CONVITE_HORAS = 48;
+
+const hashConvite = (token) => hmac(`convite:${token}`);
+
+export function novoConvite(agora = new Date()) {
+  const token = randomBytes(32).toString('base64url');
+  return {
+    token,
+    dados: {
+      conviteHash: hashConvite(token),
+      conviteAte: new Date(agora.getTime() + VALIDADE_CONVITE_HORAS * 60 * 60 * 1000),
+    },
+  };
+}
+
+export const senhaInutilizavel = () => randomBytes(32).toString('hex');
+
+export async function buscarPorConvite(token, agora = new Date()) {
+  if (typeof token !== 'string' || !/^[\w-]{43}$/.test(token)) return null;
+  const conta = await prisma.admin.findUnique({ where: { conviteHash: hashConvite(token) } });
+  return conta?.ativo && conta.conviteAte > agora ? conta : null;
+}
+
+export async function aceitarConvite(id, conviteHash, senhaHash) {
+  const { count } = await prisma.admin.updateMany({
+    where: { id, conviteHash, ativo: true, conviteAte: { gt: new Date() } },
+    data: {
+      senhaHash,
+      precisaTrocarSenha: false,
+      senhaProvisoriaAte: null,
+      conviteHash: null,
+      conviteAte: null,
+    },
+  });
+  return count === 1;
 }
 
 // --- 2FA ---

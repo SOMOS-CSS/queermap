@@ -1,0 +1,24 @@
+<%- include('../../partials/head') %>
+<main id="conteudo" class="painel-conteudo painel-conteudo--estreito">
+  <div class="cabecalho-pagina">
+    <h1><%= title %></h1>
+  </div>
+
+  <div class="cartao">
+    <div class="alerta alerta--aviso" role="alert">
+      <p>
+        Não conseguimos enviar o e-mail para <strong><%= pessoa.email %></strong>. Copie o link
+        abaixo e mande para <%= pessoa.nome %> por outro meio, como uma mensagem.
+      </p>
+    </div>
+    <div class="campo">
+      <label class="campo__rotulo" for="link-convite">Link para criar a senha</label>
+      <input id="link-convite" class="link-convite" value="<%= link %>" readonly aria-describedby="link-convite-ajuda" />
+      <span class="campo__ajuda" id="link-convite-ajuda">Vale por <%= horas %> horas e só pode ser usado uma vez. Ele aparece só agora.</span>
+    </div>
+    <div class="acoes">
+      <a class="botao" href="/painel/pessoas/<%= pessoa.id %>">Concluir</a>
+    </div>
+  </div>
+</main>
+<%- include('../../partials/foot') %>

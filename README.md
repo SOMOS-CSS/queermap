@@ -69,7 +69,7 @@ O painel fica em `/painel`. Não há cadastro público: a primeira conta é cria
 npm run admin:criar -- --nome "Nome da Pessoa" --email pessoa@exemplo.org
 ```
 
-O comando mostra uma senha provisória; no primeiro acesso o painel pede uma senha nova. Depois disso, quem tem papel de **administração** cadastra as outras pessoas pelo próprio painel (em _Pessoas_).
+O comando mostra uma senha provisória; no primeiro acesso o painel pede uma senha nova. Depois disso, quem tem papel de **administração** cadastra as outras pessoas pelo próprio painel (em _Pessoas_): cada uma recebe por e-mail um link de convite, que vale 48 h e só funciona uma vez, para criar a própria senha. O mesmo link serve para pedir uma senha nova.
 
 **Verificação em duas etapas (2FA).** Depois da senha, o painel pede um código de 6 dígitos de um aplicativo autenticador (Google Authenticator, Authy etc.). É obrigatória: quem ainda não ativou lê um QR code e confirma o primeiro código no próximo login, e recebe 10 códigos de recuperação de uso único (guardados só como hash). Erros de código contam no mesmo bloqueio de tentativas do login. Quem administra pode redefinir a 2FA de outra conta em _Pessoas_ (fica na auditoria). O segredo de cada conta é cifrado com `TOTP_KEY` (obrigatória em produção; trocá-la invalida todas as 2FA).
 
