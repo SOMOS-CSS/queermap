@@ -14,7 +14,7 @@ Como o código trata os dados de quem usa o site. Qualquer mudança aqui precisa
 
 ## Limpeza automática
 
-`services/limpezaService.js` apaga os dados temporários vencidos (códigos de confirmação e registros do limite de envios). Roda ao iniciar o servidor, periodicamente e com `npm run limpar:dados`. Os prazos ficam em constantes no próprio arquivo e precisam bater com o que diz a página de Privacidade.
+`services/limpezaService.js` apaga os dados temporários vencidos (códigos de confirmação, registros do limite de envios e sessões do painel). Roda ao iniciar o servidor, periodicamente e com `npm run limpar:dados`. Os prazos ficam em constantes no próprio arquivo e precisam bater com o que diz a página de Privacidade.
 
 ## Ao mudar algo
 

@@ -44,6 +44,7 @@ export default function rotas() {
   router.get('/canais-de-denuncia', contarVisita, paginasController.canais);
   router.get('/privacidade', contarVisita, paginasController.privacidade);
   router.get('/health', healthController.check);
+  router.get('/health/banco', healthController.banco);
   router.get('/css/cores-personalizadas.css', cssCores);
   router.get('/locais/:slug', locaisController.mostrar);
   router.post('/buscar-endereco', limiteBusca(), locaisController.buscarEndereco);

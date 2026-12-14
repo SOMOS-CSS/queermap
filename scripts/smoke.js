@@ -18,7 +18,7 @@ const tipo = (esperado) => (r) =>
 const verificacoes = [
   {
     nome: 'Servidor e banco',
-    caminho: '/health',
+    caminho: '/health/banco',
     status: 200,
     conferir: [(r) => r.texto.includes('"db":"ok"') || `resposta ${r.texto}`],
   },

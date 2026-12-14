@@ -1,7 +1,11 @@
 import { prisma } from '../db/prisma.js';
 
-// Usado para monitoramento e para a rotina que mantém a hospedagem acordada.
-export async function check(req, res) {
+// O Render chama /health o tempo todo: sem consultar o banco, o Neon pode dormir.
+export function check(req, res) {
+  res.json({ status: 'ok' });
+}
+
+export async function banco(req, res) {
   try {
     await prisma.$queryRaw`SELECT 1`;
     res.json({ status: 'ok', db: 'ok' });

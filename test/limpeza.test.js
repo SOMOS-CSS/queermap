@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 // Banco de mentira: deleteMany aplica o filtro "criadoEm < limite" de verdade.
-function bancoFalso({ verificacoes, registros }) {
+function bancoFalso({ verificacoes, registros, sessoes = [] }) {
   const apagar =
     (lista) =>
     async ({ where }) => {
@@ -30,6 +30,11 @@ function bancoFalso({ verificacoes, registros }) {
     };
   mockPrisma(prisma.verificacaoEmail, 'deleteMany', apagar(verificacoes));
   mockPrisma(prisma.registroEnvio, 'deleteMany', apagar(registros));
+  mockPrisma(prisma.session, 'deleteMany', async ({ where }) => {
+    const antes = sessoes.length;
+    sessoes.splice(0, sessoes.length, ...sessoes.filter((s) => !(s.expire < where.expire.lt)));
+    return { count: antes - sessoes.length };
+  });
   mockPrisma(prisma, '$transaction', async (operacoes) => Promise.all(operacoes));
 }
 
@@ -43,11 +48,19 @@ test('apaga códigos de confirmação vencidos e registros de limite com mais de
     { id: 'a', criadoEm: new Date(agora - (JANELA_DIAS + 1) * DIA) }, // fora da janela: apagar
     { id: 'b', criadoEm: new Date(agora - (JANELA_DIAS - 1) * DIA) }, // dentro da janela: manter
   ];
-  bancoFalso({ verificacoes, registros });
+  const sessoes = [
+    { sid: 'vencida', expire: new Date(agora - HORA) },
+    { sid: 'valida', expire: new Date(agora.getTime() + HORA) },
+  ];
+  bancoFalso({ verificacoes, registros, sessoes });
 
   const resultado = await limparDadosVencidos(agora);
 
-  assert.deepEqual(resultado, { verificacoes: 1, registros: 1 });
+  assert.deepEqual(resultado, { verificacoes: 1, registros: 1, sessoes: 1 });
+  assert.deepEqual(
+    sessoes.map((s) => s.sid),
+    ['valida'],
+  );
   assert.deepEqual(
     verificacoes.map((v) => v.id),
     [2],
@@ -68,10 +81,11 @@ test('a limpeza agendada roda ao iniciar, repete no intervalo e para quando pedi
   const chamadas = [];
   mockPrisma(prisma, '$transaction', async () => {
     chamadas.push(1);
-    return [{ count: 0 }, { count: 0 }];
+    return [{ count: 0 }, { count: 0 }, { count: 0 }];
   });
   mockPrisma(prisma.verificacaoEmail, 'deleteMany', async () => ({ count: 0 }));
   mockPrisma(prisma.registroEnvio, 'deleteMany', async () => ({ count: 0 }));
+  mockPrisma(prisma.session, 'deleteMany', async () => ({ count: 0 }));
   mock.method(console, 'info', () => {});
 
   const parar = agendarLimpeza({ intervaloHoras: 6 });
@@ -97,6 +111,7 @@ test('falha na limpeza não derruba o servidor nem grava detalhes no log', async
   });
   mockPrisma(prisma.verificacaoEmail, 'deleteMany', async () => ({ count: 0 }));
   mockPrisma(prisma.registroEnvio, 'deleteMany', async () => ({ count: 0 }));
+  mockPrisma(prisma.session, 'deleteMany', async () => ({ count: 0 }));
 
   const parar = agendarLimpeza({ intervaloHoras: 6 });
   await new Promise((resolver) => setImmediate(resolver));

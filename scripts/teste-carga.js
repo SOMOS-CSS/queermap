@@ -82,7 +82,7 @@ async function carga() {
   const paginas = [
     ['Início (mapa + lista, 2 consultas ao banco)', '/'],
     ['Página estática (Sobre)', '/sobre'],
-    ['Verificação de saúde (/health, 1 consulta)', '/health'],
+    ['Verificação de saúde (/health, sem banco)', '/health'],
   ];
   if (local) paginas.splice(1, 0, [`Página de um local (${local})`, local]);
   else
