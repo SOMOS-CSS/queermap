@@ -939,6 +939,49 @@ textarea {
   gap: var(--esp-2);
 }
 
+.campo__senha {
+  position: relative;
+}
+
+.campo .campo__senha input {
+  padding-right: 3rem;
+}
+
+.campo__mostrar-senha {
+  position: absolute;
+  top: 50%;
+  right: var(--esp-1);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio);
+  background: none;
+  color: var(--cor-suave);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.campo__mostrar-senha:hover {
+  color: var(--cor-texto);
+}
+
+.campo__mostrar-senha:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 0;
+}
+
+.campo__mostrar-senha .icone-olho-fechado,
+.campo__mostrar-senha[aria-pressed='true'] .icone-olho {
+  display: none;
+}
+
+.campo__mostrar-senha[aria-pressed='true'] .icone-olho-fechado {
+  display: block;
+}
+
 .visualmente-oculto {
   position: absolute;
   width: 1px;
