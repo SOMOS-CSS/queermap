@@ -130,6 +130,7 @@ test('fluxo completo: formulário, código por e-mail e confirmação', async ()
 
   const tela = await agente.get('/enviar/confirmar');
   assert.match(tela.text, /pe•••@teste\.test/);
+  assert.match(tela.text, /Verifique a caixa de spam/);
 
   const passo2 = await enviar(agente, '/enviar/confirmar', { codigo: codigoDoEmail() });
   assert.equal(passo2.status, 302);

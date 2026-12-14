@@ -200,29 +200,76 @@ test('ao criar um tipo, aceita cores lisas e bandeiras novas', async () => {
   }
 });
 
-test('ao editar um tipo, dá para trocar para uma cor lisa', async () => {
-  // O controller confere se o nome já existe em outro tipo antes de salvar.
-  mockPrisma(
-    prisma.categoria,
-    'findFirst',
-    async ({ where }) =>
-      categorias.find((c) => c.nome === where.nome && c.id !== where.id.not) ?? null,
-  );
+function tabelaTipos(mudancas = {}) {
+  const corpo = new URLSearchParams();
+  for (const c of categorias) {
+    const linha = { nome: c.nome, icone: c.icone, ativa: c.ativa, ...mudancas[c.id] };
+    corpo.append('id', String(c.id));
+    corpo.append(`nome-${c.id}`, linha.nome);
+    corpo.append(`icone-${c.id}`, linha.icone);
+    if (linha.ativa) corpo.append(`ativa-${c.id}`, 'on');
+  }
+  return corpo.toString();
+}
+
+const salvarTipos = (agente, corpo) =>
+  enviar(agente, '/painel/classificacao/categoria/salvar', corpo);
+
+test('salva várias linhas de tipos de uma vez e audita cada uma', async () => {
   const admin = await logar(app, 'admin@teste.test');
-  const res = await enviar(admin, '/painel/classificacao/categoria/1', {
-    nome: 'Ambulatório',
-    icone: 'cor-vermelho',
-    ativa: 'on',
-  });
+  const res = await salvarTipos(
+    admin,
+    tabelaTipos({ 1: { icone: 'cor-vermelho' }, 3: { nome: 'Saúde sexual', ativa: false } }),
+  );
 
   assert.equal(res.status, 302);
   assert.equal(res.headers.location, '/painel/classificacao');
-  assert.equal(categorias.find((c) => c.id === 1).icone, 'cor-vermelho');
-  assert.ok(auditoria.some((l) => l.acao === 'categoria.atualizar' && l.entidadeId === 1));
+  assert.equal(categorias[0].icone, 'cor-vermelho');
+  assert.equal(categorias[2].nome, 'Saúde sexual');
+  assert.equal(categorias[2].ativa, false);
+  assert.equal(categorias[2].slug, 'saude-sexual');
+  const atualizados = auditoria.filter((l) => l.acao === 'categoria.atualizar');
+  assert.deepEqual(atualizados.map((l) => l.entidadeId).sort(), [1, 3]);
+});
+
+test('com uma linha inválida nada é salvo e o que foi digitado continua na tela', async () => {
+  mockPrisma(prisma.categoria, 'findMany', async () =>
+    categorias.map((c) => ({ ...c, _count: { locais: 0 } })),
+  );
+  mockPrisma(prisma.caracteristica, 'findMany', async () => []);
+  const admin = await logar(app, 'admin@teste.test');
+  const res = await salvarTipos(
+    admin,
+    tabelaTipos({ 1: { icone: 'somos-coral' }, 2: { nome: 'Saúde Sexual' } }),
+  );
+
+  assert.equal(res.status, 400);
+  assert.match(res.text, /Nada foi salvo/);
+  assert.match(res.text, /Já existe um item com este nome/);
+  assert.match(res.text, /name="icone-1"[\s\S]*?value="somos-coral" selected/);
+  assert.equal(categorias[0].icone, 'trans');
+  assert.equal(categorias[1].nome, 'ONG');
+  assert.ok(!auditoria.some((l) => l.acao === 'categoria.atualizar'));
+});
+
+test('ids que não estão na lista são ignorados', async () => {
+  const admin = await logar(app, 'admin@teste.test');
+  const res = await salvarTipos(admin, 'id=99&nome-99=Intruso&icone-99=trans');
+
+  assert.equal(res.status, 302);
+  assert.ok(!categorias.some((c) => c.nome === 'Intruso'));
+  assert.ok(!auditoria.some((l) => l.acao === 'categoria.atualizar'));
+});
+
+test('editor não pode salvar a tabela de tipos', async () => {
+  const editor = await logar(app, 'editor@teste.test');
+  const res = await salvarTipos(editor, tabelaTipos({ 1: { nome: 'Outro' } }));
+
+  assert.equal(res.status, 403);
+  assert.equal(categorias[0].nome, 'Ambulatório');
 });
 
 test('cor ou bandeira inventada é recusada', async () => {
-  // Ao recusar, a tela é desenhada de novo com os tipos e as características.
   mockPrisma(prisma.categoria, 'findMany', async () =>
     categorias.map((c) => ({ ...c, _count: { locais: 0 } })),
   );
@@ -241,7 +288,6 @@ test('cor ou bandeira inventada é recusada', async () => {
 });
 
 test('a tela de tipos oferece as cores da ONG, as salvas e as bandeiras', async () => {
-  // A tela mostra quantos locais cada tipo tem e lista as características.
   mockPrisma(prisma.categoria, 'findMany', async () =>
     categorias.map((c) => ({ ...c, _count: { locais: 0 } })),
   );
@@ -250,8 +296,7 @@ test('a tela de tipos oferece as cores da ONG, as salvas e as bandeiras', async 
   const res = await admin.get('/painel/classificacao');
 
   assert.equal(res.status, 200);
-  // Uma linha por tipo cadastrado (3) mais o formulário de novo tipo: 4 seletores.
-  const seletores = res.text.match(/<select[^>]*name="icone"/g) ?? [];
+  const seletores = res.text.match(/<select[^>]*name="icone(-\d+)?"/g) ?? [];
   assert.equal(seletores.length, categorias.length + 1);
   for (const grupo of ['Cores da ONG Somos', 'Cores salvas', 'Bandeiras do orgulho']) {
     assert.equal(
@@ -262,7 +307,6 @@ test('a tela de tipos oferece as cores da ONG, as salvas e as bandeiras', async 
   assert.match(res.text, /value="somos-turquesa"/);
   assert.match(res.text, /value="hex-6b8e23"/);
   assert.match(res.text, /value="genero-fluido"/);
-  // As cores lisas antigas não são mais oferecidas.
   assert.doesNotMatch(res.text, /value="cor-verde"/);
   assert.match(res.text, /type="color"/);
   assert.match(res.text, /\/js\/classificacao-cores\.js/);
@@ -341,4 +385,60 @@ test('remover uma cor salva não apaga a cor dos tipos que a usam', async () => 
   const css = await admin.get('/css/cores-personalizadas.css');
   assert.match(css.headers['content-type'], /text\/css/);
   assert.match(css.text, /\.marcador--hex-6b8e23 \{ --cor-marcador: #6b8e23;/);
+});
+
+test('exclui um tipo sem locais e registra no histórico', async () => {
+  mockPrisma(prisma.categoria, 'findUnique', async ({ where }) => {
+    const c = categorias.find((item) => item.id === where.id);
+    return c ? { ...c, _count: { locais: 0 } } : null;
+  });
+  mockPrisma(prisma.categoria, 'delete', async ({ where }) => {
+    categorias = categorias.filter((c) => c.id !== where.id);
+  });
+  const admin = await logar(app, 'admin@teste.test');
+  const res = await enviar(admin, '/painel/classificacao/categoria/2/excluir', {});
+
+  assert.equal(res.status, 302);
+  assert.ok(!categorias.some((c) => c.id === 2));
+  assert.ok(auditoria.some((l) => l.acao === 'categoria.excluir' && l.entidadeId === 2));
+});
+
+test('tipo usado em locais não é excluído', async () => {
+  mockPrisma(prisma.categoria, 'findUnique', async ({ where }) => {
+    const c = categorias.find((item) => item.id === where.id);
+    return c ? { ...c, _count: { locais: 3 } } : null;
+  });
+  const apagar = mock.fn();
+  mockPrisma(prisma.categoria, 'delete', apagar);
+  const admin = await logar(app, 'admin@teste.test');
+  const res = await enviar(admin, '/painel/classificacao/categoria/1/excluir', {});
+
+  assert.equal(res.status, 302);
+  assert.equal(apagar.mock.callCount(), 0);
+  assert.ok(categorias.some((c) => c.id === 1));
+  assert.ok(!auditoria.some((l) => l.acao === 'categoria.excluir'));
+});
+
+test('exclui uma característica sem locais', async () => {
+  const caracteristicas = [{ id: 7, nome: 'Acessível', slug: 'acessivel', ativa: true }];
+  mockPrisma(prisma.caracteristica, 'findUnique', async ({ where }) => {
+    const c = caracteristicas.find((item) => item.id === where.id);
+    return c ? { ...c, _count: { locais: 0 } } : null;
+  });
+  const apagar = mock.fn(async () => {});
+  mockPrisma(prisma.caracteristica, 'delete', apagar);
+  const admin = await logar(app, 'admin@teste.test');
+  const res = await enviar(admin, '/painel/classificacao/caracteristica/7/excluir', {});
+
+  assert.equal(res.status, 302);
+  assert.equal(apagar.mock.callCount(), 1);
+  assert.ok(auditoria.some((l) => l.acao === 'caracteristica.excluir' && l.entidadeId === 7));
+});
+
+test('editor não pode excluir tipos', async () => {
+  const editor = await logar(app, 'editor@teste.test');
+  const res = await enviar(editor, '/painel/classificacao/categoria/2/excluir', {});
+
+  assert.equal(res.status, 403);
+  assert.ok(categorias.some((c) => c.id === 2));
 });

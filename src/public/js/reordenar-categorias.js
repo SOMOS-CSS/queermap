@@ -38,7 +38,21 @@ if (tabela) {
     }
   }
 
-  // Só a alça torna a linha arrastável; no resto da linha o arraste rola a tabela de lado.
+  tbody.addEventListener('submit', (e) => {
+    const form = e.target.closest('.form-mover');
+    if (!form) return;
+    e.preventDefault();
+    const tr = form.closest('tr.linha-arrastavel');
+    const sobe = form.elements.direcao.value === 'subir';
+    const vizinha = sobe ? tr.previousElementSibling : tr.nextElementSibling;
+    if (!vizinha) return;
+    tbody.insertBefore(tr, sobe ? vizinha : vizinha.nextElementSibling);
+    atualizarBotoes();
+    const botao = form.querySelector('button');
+    (botao.disabled ? tr.querySelector('.botao-mover:not(:disabled)') : botao)?.focus();
+    salvarNovaOrdem();
+  });
+
   tbody.addEventListener('pointerdown', (e) => {
     const tr = e.target.closest('tr.linha-arrastavel');
     if (tr) tr.draggable = Boolean(e.target.closest('.alca-arrasto'));

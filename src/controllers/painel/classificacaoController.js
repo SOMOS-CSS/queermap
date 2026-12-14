@@ -191,31 +191,100 @@ export async function criar(req, res) {
   res.redirect('/painel/classificacao');
 }
 
-export async function salvar(req, res, next) {
+const camposEditaveis = {
+  categoria: ['nome', 'icone', 'ativa'],
+  caracteristica: ['nome', 'descricao', 'ativa'],
+};
+
+function lerLinha(tipo, corpo, id) {
+  return Object.fromEntries(camposEditaveis[tipo].map((c) => [c, corpo[`${c}-${id}`]]));
+}
+
+function mudou(tipo, atual, dados) {
+  return camposEditaveis[tipo].some((c) => (atual[c] ?? null) !== (dados[c] ?? null));
+}
+
+export async function salvarTodos(req, res) {
+  const tipo = req.params.tipo;
+  const todos = await modelos[tipo].findMany({ orderBy: { id: 'asc' } });
+  const enviados = new Set([req.body.id ?? []].flat().map(Number));
+  const linhas = todos.filter((item) => enviados.has(item.id));
+
+  const erros = {};
+  const valores = {};
+  const alterados = [];
+  for (const atual of linhas) {
+    const entrada = lerLinha(tipo, req.body, atual.id);
+    valores[atual.id] = entrada;
+    const { dados, erros: errosLinha } = validar(esquemas[tipo], entrada);
+    if (errosLinha) erros[atual.id] = errosLinha;
+    else if (mudou(tipo, atual, dados)) alterados.push({ atual, dados });
+  }
+
+  const nomeFinal = new Map(todos.map((item) => [item.id, item.nome]));
+  for (const { atual, dados } of alterados) nomeFinal.set(atual.id, dados.nome);
+  for (const { atual, dados } of alterados) {
+    const repetido = [...nomeFinal].some(([id, nome]) => id !== atual.id && nome === dados.nome);
+    if (repetido) erros[atual.id] = { nome: 'Já existe um item com este nome.' };
+  }
+
+  if (Object.keys(erros).length) {
+    return renderizar(res.status(400), {
+      [`edicao_${tipo}`]: { valores, erros },
+      flash: { tipo: 'erro', texto: 'Nada foi salvo. Corrija as linhas marcadas e salve de novo.' },
+    });
+  }
+  if (!alterados.length) {
+    req.flash('sucesso', 'Nenhuma alteração para salvar.');
+    return res.redirect('/painel/classificacao');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    for (const { atual, dados } of alterados) {
+      await tx[tipo].update({ where: { id: atual.id }, data: dados });
+    }
+  });
+  esquecerCss();
+  for (const { atual, dados } of alterados) {
+    await auditoria.registrar(req, `${tipo}.atualizar`, tipo, atual.id, {
+      antes: atual.nome,
+      depois: dados,
+    });
+  }
+  const n = alterados.length;
+  req.flash('sucesso', n === 1 ? '1 item salvo.' : `${n} itens salvos.`);
+  res.redirect('/painel/classificacao');
+}
+
+export async function excluir(req, res, next) {
   const tipo = req.params.tipo;
   const id = Number(req.params.id);
-  const atual = await modelos[tipo].findUnique({ where: { id } });
-  if (!atual) return next();
-
-  const { dados, erros } = validar(esquemas[tipo], req.body);
-  if (erros) {
-    req.flash('erro', `Não foi possível salvar “${atual.nome}”: ${Object.values(erros)[0]}`);
-    return res.redirect('/painel/classificacao');
-  }
-  const repetido = await modelos[tipo].findFirst({ where: { nome: dados.nome, id: { not: id } } });
-  if (repetido) {
-    req.flash('erro', `Já existe um item chamado “${dados.nome}”.`);
-    return res.redirect('/painel/classificacao');
-  }
-
-  // O slug não muda: ele aparece nos links dos filtros do mapa (/?car=...).
-  await modelos[tipo].update({ where: { id }, data: dados });
-  esquecerCss();
-  await auditoria.registrar(req, `${tipo}.atualizar`, tipo, id, {
-    antes: atual.nome,
-    depois: dados,
+  const item = await modelos[tipo].findUnique({
+    where: { id },
+    include: { _count: { select: { locais: true } } },
   });
-  req.flash('sucesso', `“${dados.nome}” salvo.`);
+  if (!item) return next();
+
+  const emUso = () => {
+    req.flash(
+      'erro',
+      `“${item.nome}” é usado em locais e não pode ser excluído. Desmarque “Ativo” para escondê-lo.`,
+    );
+    res.redirect('/painel/classificacao');
+  };
+  if (item._count.locais > 0) return emUso();
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx[tipo].delete({ where: { id } });
+      await auditoria.registrar(req, `${tipo}.excluir`, tipo, id, { nome: item.nome }, tx);
+    });
+  } catch (erro) {
+    if (erro.code === 'P2003') return emUso();
+    throw erro;
+  }
+  esquecerCss();
+  req.flash('sucesso', `“${item.nome}” excluído.`);
   res.redirect('/painel/classificacao');
 }
 
@@ -404,7 +473,14 @@ async function renderizar(res, extras) {
     erros_caracteristica: {},
     novo_categoria: { icone: 'somos-roxo' },
     novo_caracteristica: {},
-    scripts: ['/js/reordenar-categorias.js', '/js/classificacao-cores.js'],
+    edicao_categoria: { valores: {}, erros: {} },
+    edicao_caracteristica: { valores: {}, erros: {} },
+    scripts: [
+      '/js/reordenar-categorias.js',
+      '/js/classificacao-cores.js',
+      '/js/alteracoes-pendentes.js',
+      '/js/confirmar-exclusao.js',
+    ],
     ...extras,
   });
 }

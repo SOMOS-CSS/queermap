@@ -913,6 +913,15 @@ textarea {
   letter-spacing: 0.3em;
 }
 
+.ajuda-codigo {
+  margin-top: var(--esp-6);
+  color: var(--cor-suave);
+}
+
+.ajuda-codigo p {
+  margin: 0 0 var(--esp-2);
+}
+
 /* Página de erro / estado vazio */
 .estado {
   max-width: 32rem;

@@ -1,0 +1,8 @@
+<%# Botão de excluir tipo ou característica; item usado em locais só pode ser desativado. %>
+<% if (item._count.locais === 0) { %>
+<form method="post" action="/painel/classificacao/<%= tipo %>/<%= item.id %>/excluir" data-confirmar-exclusao="<%= item.nome %>">
+  <button class="botao botao--perigo botao--pequeno" aria-label="Excluir <%= item.nome %>">Excluir</button>
+</form>
+<% } else { %>
+<span class="campo__ajuda" title="Usado em locais: desative em vez de excluir">Em uso</span>
+<% } %>

@@ -3,7 +3,7 @@
 const SALVAS = 'Cores salvas';
 const dialogo = document.getElementById('dialogo-cor');
 const lista = document.getElementById('lista-cores');
-const seletores = [...document.querySelectorAll('select[name=icone]')];
+const seletores = [...document.querySelectorAll('select[name^=icone]')];
 const salvas = new Map(
   JSON.parse(document.getElementById('cores-salvas')?.textContent ?? '[]').map((c) => [
     `hex-${c.hex}`,
@@ -77,6 +77,7 @@ if (dialogo && lista) {
         item.addEventListener('click', () => {
           seletor.value = opcao.value;
           seletor.atualizar();
+          seletor.dispatchEvent(new Event('change', { bubbles: true }));
           lista.hidePopover();
           seletor.botao.focus();
         });
