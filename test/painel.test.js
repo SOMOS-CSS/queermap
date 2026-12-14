@@ -396,3 +396,18 @@ test('desmarcar "Acesso ativo" (checkbox não enviada) desativa a pessoa', async
   assert.equal(res.status, 302);
   assert.equal(admins[1].ativo, false);
 });
+
+test('campos de senha têm o botão de olho, que só aparece com JavaScript', async () => {
+  const entrar = await request(app).get('/painel/entrar');
+  assert.match(
+    entrar.text,
+    /<input type="password"[^>]*id="campo-senha"[\s\S]*?<button type="button" class="campo__mostrar-senha" data-mostrar-senha aria-controls="campo-senha" aria-pressed="false" aria-label="Mostrar senha" hidden>/,
+  );
+  assert.match(entrar.text, /<script src="\/js\/mostrar-senha\.js" type="module">/);
+
+  const agente = await logar('admin@teste.test');
+  const conta = await agente.get('/painel/conta');
+  for (const campo of ['atual', 'nova', 'confirmacao']) {
+    assert.match(conta.text, new RegExp(`aria-controls="campo-${campo}"`), campo);
+  }
+});
