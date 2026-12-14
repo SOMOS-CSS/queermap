@@ -8,7 +8,12 @@ import { agendarResumoDiario } from './services/rotinasService.js';
 
 const PgStore = connectPgSimple(session);
 // A tabela "session" é criada pelas migrations do Prisma (model Session).
-const sessionStore = new PgStore({ conString: env.databaseUrl, tableName: 'session' });
+// A limpeza das sessões vencidas fica na rotina diária, para não acordar o banco a cada 15 min.
+const sessionStore = new PgStore({
+  conString: env.databaseUrl,
+  tableName: 'session',
+  pruneSessionInterval: false,
+});
 
 const app = createApp({ sessionStore });
 

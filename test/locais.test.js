@@ -225,7 +225,7 @@ test('health check com banco fora do ar não grava o endereço do banco no log',
     });
   });
 
-  const res = await request(app).get('/health');
+  const res = await request(app).get('/health/banco');
 
   assert.equal(res.status, 503);
   assert.deepEqual(logs, ['Health check falhou: P1001']);
@@ -295,4 +295,26 @@ test('GET / sem características nos locais não mostra o grupo vazio', async ()
   const res = await request(app).get('/');
 
   assert.doesNotMatch(res.text, /filtros__mais/);
+});
+
+test('/health responde sem consultar o banco, para o Neon poder dormir', async () => {
+  let consultas = 0;
+  mockPrisma(prisma, '$queryRaw', async () => {
+    consultas += 1;
+    return [{ ok: 1 }];
+  });
+
+  const res = await request(app).get('/health');
+
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { status: 'ok' });
+  assert.equal(consultas, 0);
+});
+
+test('/health/banco confere o banco', async () => {
+  mockPrisma(prisma, '$queryRaw', async () => [{ ok: 1 }]);
+
+  const res = await request(app).get('/health/banco');
+
+  assert.deepEqual(res.body, { status: 'ok', db: 'ok' });
 });
