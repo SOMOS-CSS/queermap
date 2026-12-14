@@ -30,24 +30,22 @@ function emLinha(texto) {
   return html + negrito(escapar(texto.slice(inicio)));
 }
 
-// Formato simples para a equipe: "## " é título, "- " é item de lista, linha em branco separa parágrafos.
 export function textoParaHtml(texto) {
   const saida = [];
   let paragrafo = [];
   let lista = [];
-  let primeiro = true;
+  let destaque = false;
 
   const fechar = () => {
     if (paragrafo.length) {
-      const classe = primeiro ? ' class="lead"' : '';
+      const classe = destaque ? ' class="lead"' : '';
       saida.push(`<p${classe}>${emLinha(paragrafo.join(' '))}</p>`);
       paragrafo = [];
-      primeiro = false;
     }
+    destaque = false;
     if (lista.length) {
       saida.push(`<ul>${lista.map((item) => `<li>${emLinha(item)}</li>`).join('')}</ul>`);
       lista = [];
-      primeiro = false;
     }
   };
 
@@ -60,7 +58,10 @@ export function textoParaHtml(texto) {
     } else if (linha.startsWith('## ')) {
       fechar();
       saida.push(`<h2>${emLinha(linha.slice(3))}</h2>`);
-      primeiro = false;
+    } else if (linha.startsWith('> ')) {
+      fechar();
+      destaque = true;
+      paragrafo.push(linha.slice(2));
     } else if (/^[-*] /.test(linha)) {
       if (paragrafo.length) fechar();
       lista.push(linha.slice(2));

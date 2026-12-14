@@ -891,6 +891,111 @@ fieldset.cartao legend + * {
   line-height: 1.6;
 }
 
+.editor {
+  display: grid;
+  gap: var(--esp-1);
+}
+
+.editor__caixa {
+  border: 1px solid var(--cor-borda-forte);
+  background: var(--cor-superficie);
+}
+
+.editor__caixa:focus-within {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.editor__caixa--invalida {
+  border-color: var(--cor-erro);
+}
+
+.editor__barra {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: var(--esp-1);
+  border-bottom: 1px solid var(--cor-borda);
+  background: var(--cor-fundo);
+}
+
+.editor__botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.editor__botao:hover {
+  background: var(--cor-primaria-clara);
+}
+
+.editor__botao[aria-pressed='true'] {
+  border-color: var(--cor-primaria);
+  background: var(--cor-primaria-clara);
+  color: var(--cor-primaria-escura);
+}
+
+.editor__separador {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--esp-1);
+  background: var(--cor-borda);
+}
+
+.editor__area {
+  min-height: 24rem;
+  max-height: 70vh;
+  overflow: auto;
+  padding: var(--esp-4) var(--esp-5);
+  line-height: 1.6;
+}
+
+.editor__area:focus {
+  outline: none;
+}
+
+.editor__area .lead {
+  margin-bottom: var(--esp-4);
+}
+
+.editor + .ajuda-formato,
+.editor ~ .acoes--rodape {
+  margin-top: var(--esp-6);
+}
+
+.editor__area > h2:first-child {
+  margin-top: 0;
+}
+
+.editor__area a {
+  color: var(--cor-primaria);
+  text-decoration: underline;
+}
+
+.dialogo-link .campo + .campo {
+  margin-top: var(--esp-4);
+}
+
+.dialogo-link .dialogo-excluir__acoes {
+  margin-top: var(--esp-5);
+}
+
+.dialogo-link__remover {
+  margin-right: auto;
+}
+
 .ajuda-formato summary {
   min-height: 2.75rem;
   align-content: center;

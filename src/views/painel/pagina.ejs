@@ -11,13 +11,45 @@
   <form class="cartao" method="post" action="/painel/paginas/<%= slug %>" novalidate>
     <h2><%= pagina.titulo %></h2>
     <input type="hidden" name="versao" value="<%= valores.versao %>" />
-    <%- include('../partials/campo', { id: 'pagina-conteudo', nome: 'conteudo', rotulo: 'Texto da página', tipo: 'textarea', valor: valores.conteudo, erros, attrs: { required: true, maxlength: 20000, rows: 24, class: 'texto-pagina' } }) %>
-    <details class="ajuda-formato">
+    <%- include('../partials/campo', { id: 'pagina-conteudo', nome: 'conteudo', rotulo: 'Texto da página', tipo: 'textarea', valor: valores.conteudo, erros, attrs: { required: true, maxlength: 20000, rows: 24, class: 'texto-pagina', 'data-editor-campo': true } }) %>
+    <div class="editor" data-editor hidden>
+      <span class="campo__rotulo" id="editor-rotulo">Texto da página</span>
+      <div class="editor__caixa<%= erros.conteudo ? ' editor__caixa--invalida' : '' %>">
+        <div class="editor__barra" role="group" aria-label="Formatação">
+          <button type="button" class="editor__botao" data-comando="titulo" aria-pressed="false" aria-label="Título" title="Título">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M15 5v14M5 12h10"/><path d="M19 19v-7l-2 1.5"/></svg>
+          </button>
+          <button type="button" class="editor__botao" data-comando="destaque" aria-pressed="false" aria-label="Parágrafo em destaque" title="Destaque (texto maior, em cinza)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-5 5v3h3l5-5"/><path d="m13.5 6.5 4 4"/><path d="M9 11 16 4l4 4-7 7z"/><path d="M14 20h6"/></svg>
+          </button>
+          <button type="button" class="editor__botao" data-comando="negrito" aria-pressed="false" aria-label="Negrito" title="Negrito (Ctrl+B)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h6.5a4 4 0 0 1 0 8H7zM7 12h7.5a4 4 0 0 1 0 8H7z"/></svg>
+          </button>
+          <button type="button" class="editor__botao" data-comando="lista" aria-pressed="false" aria-label="Lista" title="Lista">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>
+          </button>
+          <button type="button" class="editor__botao" data-comando="link" aria-pressed="false" aria-label="Link" title="Link (Ctrl+K)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+          </button>
+          <span class="editor__separador" aria-hidden="true"></span>
+          <button type="button" class="editor__botao" data-comando="desfazer" aria-label="Desfazer" title="Desfazer (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          </button>
+          <button type="button" class="editor__botao" data-comando="refazer" aria-label="Refazer" title="Refazer (Ctrl+Y)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+          </button>
+        </div>
+        <div class="editor__area texto" data-editor-area contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="editor-rotulo"<% if (erros.conteudo) { %> aria-describedby="editor-erro"<% } %>><%- previa %></div>
+      </div>
+      <% if (erros.conteudo) { %><span class="campo__erro" id="editor-erro"><%= erros.conteudo %></span><% } %>
+    </div>
+    <details class="ajuda-formato" data-ajuda-formato>
       <summary>Como formatar</summary>
       <ul>
         <li><code>## Título</code> cria um subtítulo.</li>
         <li><code>- item</code> no começo da linha cria um item de lista.</li>
-        <li>Uma linha em branco separa os parágrafos; o primeiro parágrafo aparece em destaque.</li>
+        <li>Uma linha em branco separa os parágrafos.</li>
+        <li><code>&gt; texto</code> no começo do parágrafo deixa ele em destaque.</li>
         <li><code>**texto**</code> deixa o texto em negrito.</li>
         <li><code>[texto](https://site.org)</code> cria um link; também valem <code>mailto:</code>, <code>tel:</code> e endereços do próprio site, como <code>/enviar</code>.</li>
       </ul>
@@ -27,5 +59,26 @@
       <a class="botao botao--secundario" href="/<%= slug %>" target="_blank" rel="noopener">Ver no site <span aria-hidden="true">↗</span></a>
     </div>
   </form>
+
+  <dialog class="dialogo-cor dialogo-cor--pequeno" id="dialogo-link" aria-labelledby="dialogo-link-titulo">
+    <form class="dialogo-cor__conteudo dialogo-link" novalidate>
+      <h2 class="dialogo-excluir__titulo" id="dialogo-link-titulo">Link</h2>
+      <div class="campo">
+        <label class="campo__rotulo" for="link-texto">Texto do link</label>
+        <input id="link-texto" name="texto" maxlength="200" />
+      </div>
+      <div class="campo">
+        <label class="campo__rotulo" for="link-endereco">Endereço</label>
+        <input id="link-endereco" name="endereco" maxlength="500" inputmode="url" autocomplete="off" aria-describedby="link-ajuda link-erro" />
+        <span class="campo__ajuda" id="link-ajuda">Site, e-mail, telefone ou página do site.</span>
+        <span class="campo__erro" id="link-erro" role="alert" data-erro-link hidden></span>
+      </div>
+      <div class="dialogo-excluir__acoes">
+        <button type="button" class="botao botao--fantasma botao--pequeno dialogo-link__remover" data-remover-link hidden>Remover link</button>
+        <button type="button" class="botao botao--secundario botao--pequeno" data-cancelar-link>Cancelar</button>
+        <button class="botao botao--pequeno">Aplicar</button>
+      </div>
+    </form>
+  </dialog>
 </main>
 <%- include('../partials/foot') %>
