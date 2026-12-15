@@ -99,6 +99,7 @@ const verificacoes = [
 async function verificar({ caminho, status, conferir }) {
   const inicio = performance.now();
   const resposta = await fetch(base + caminho, {
+    headers: { 'User-Agent': 'queermap-smoke' },
     redirect: 'manual',
     signal: AbortSignal.timeout(limite),
   });
@@ -123,9 +124,12 @@ function motivo(erro) {
 
 console.log(`Smoke test em ${base}\n`);
 
-// Sem servidor no ar, as 13 verificações falhariam pelo mesmo motivo: avisa uma vez e para.
 try {
-  await fetch(base, { redirect: 'manual', signal: AbortSignal.timeout(limite) });
+  await fetch(base, {
+    headers: { 'User-Agent': 'queermap-smoke' },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(limite),
+  });
 } catch (erro) {
   console.error(`Não foi possível acessar ${base}: ${motivo(erro)}.`);
   console.error(
