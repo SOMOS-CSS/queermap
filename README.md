@@ -154,7 +154,7 @@ dados inválidos, `400`. O schema existente é reutilizado, sem nova migration.
 - **Pre-commit** (husky + lint-staged, ativado pelo `npm install`): a cada `git commit`, formata com Prettier os arquivos do commit, roda o ESLint nos `.js`, valida o `schema.prisma` se ele mudou e roda os testes. Se algo falhar, o commit não é feito. Em emergência, `git commit --no-verify` pula as verificações, mas o CI vai pegar o problema.
 - **CI** (GitHub Actions, a cada push e PR): as mesmas verificações no projeto inteiro, mais as migrations num Postgres vazio e o gitleaks (segredos expostos).
 
-## Ambiente de demonstração
+## Publicação
 
 O servidor roda em Docker no Render e o banco no Neon, ambos no plano gratuito. Cada merge na `main` publica a nova versão, e as migrations são aplicadas automaticamente antes do servidor subir.
 
@@ -164,7 +164,7 @@ O servidor roda em Docker no Render e o banco no Neon, ambos no plano gratuito. 
 
 Para testar a imagem localmente: `wsl docker build -t queermap .` (ou `docker build -t queermap .` com o Docker Desktop).
 
-No banco de demonstração, use `npm run db:seed:exemplos -- --sem-contas`: sem essa opção, o seed cria as contas de teste, cujas senhas estão neste repositório.
+O site publicado usa dados reais: no banco de produção rode só `npm run db:seed` (tipos e características) e `npm run admin:criar`, nunca o `db:seed:exemplos`, que cria locais fictícios e contas de teste com senhas publicadas neste repositório.
 
 ## Mais documentação
 

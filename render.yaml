@@ -10,7 +10,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: AMBIENTE_DEMONSTRACAO
-        value: 'true'
+        value: 'false'
       - key: TRUST_PROXY
         value: 'true'
       - key: SITE_URL
