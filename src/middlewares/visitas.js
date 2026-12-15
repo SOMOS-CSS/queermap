@@ -4,7 +4,9 @@ import { anoMesBrasilia, inicioDoProximoMes } from '../utils/periodo.js';
 
 const COOKIE = 'sq_v';
 // Robôs e pré-carregamento não são pessoas visitando.
-const ROBO = /bot|crawl|spider|slurp|preview|monitor|headless|curl|wget|python|node-fetch|axios/i;
+// "node" e "undici" são o fetch do Node; "smoke" é o scripts/smoke.js.
+const ROBO =
+  /bot|crawl|spider|slurp|preview|monitor|headless|curl|wget|python|node-fetch|\bnode\b|undici|axios|smoke/i;
 
 function cookieDoMes(req) {
   const m = /(?:^|;\s*)sq_v=([^;]*)/.exec(req.headers.cookie ?? '');

@@ -66,6 +66,13 @@ test('robôs, requisições sem User-Agent, HEAD e erro 404 não contam', async 
   assert.equal(upserts.length, 0);
 });
 
+test('fetch do Node e smoke test não contam', async () => {
+  for (const ua of ['node', 'undici', 'queermap-smoke']) {
+    await request(app).get('/sobre').set('User-Agent', ua);
+  }
+  assert.equal(upserts.length, 0);
+});
+
 test('health check e painel não contam', async () => {
   const saude = await request(app).get('/health').set('User-Agent', NAVEGADOR);
   const painel = await request(app).get('/painel/entrar').set('User-Agent', NAVEGADOR);
