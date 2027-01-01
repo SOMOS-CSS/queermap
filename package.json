@@ -35,7 +35,7 @@
     "teste:sobrecarga": "node scripts/teste-carga.js --modo=sobrecarga"
   },
   "dependencies": {
-    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible": "^6.0.0",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
